@@ -398,9 +398,9 @@ variable "single_nat_gateway_subnet_key" {
 
   validation {
     condition = (
-      var.single_nat_gateway_subnet_key == null ||
-      var.nat_gateway_mode != "single" ||
-      contains(keys(var.public_subnets), var.single_nat_gateway_subnet_key)
+      var.single_nat_gateway_subnet_key == null || var.nat_gateway_mode != "single"
+      ? true
+      : contains(keys(var.public_subnets), var.single_nat_gateway_subnet_key)
     )
     error_message = "single_nat_gateway_subnet_key must match a key in var.public_subnets."
   }

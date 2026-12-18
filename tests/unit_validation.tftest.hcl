@@ -219,6 +219,75 @@ run "reject_unknown_single_nat_subnet_key" {
   expect_failures = [var.single_nat_gateway_subnet_key]
 }
 
+run "accept_explicit_null_single_nat_subnet_key_in_none_mode" {
+  command = plan
+  variables {
+    name                          = "null-key-none"
+    vpc_cidr                      = "10.0.0.0/16"
+    nat_gateway_mode              = "none"
+    single_nat_gateway_subnet_key = null
+    public_subnets = {
+      a = { cidr_block = "10.0.1.0/24", availability_zone = "us-east-1a" }
+    }
+    private_subnets = {
+      a = { cidr_block = "10.0.11.0/24", availability_zone = "us-east-1a" }
+    }
+  }
+}
+
+run "accept_explicit_null_single_nat_subnet_key_in_per_az_mode" {
+  command = plan
+  variables {
+    name                          = "null-key-per-az"
+    vpc_cidr                      = "10.0.0.0/16"
+    availability_zones            = ["us-east-1a", "us-east-1b"]
+    nat_gateway_mode              = "per_az"
+    single_nat_gateway_subnet_key = null
+    public_subnets = {
+      a = { cidr_block = "10.0.1.0/24", availability_zone = "us-east-1a" }
+      b = { cidr_block = "10.0.2.0/24", availability_zone = "us-east-1b" }
+    }
+    private_subnets = {
+      a = { cidr_block = "10.0.11.0/24", availability_zone = "us-east-1a" }
+      b = { cidr_block = "10.0.12.0/24", availability_zone = "us-east-1b" }
+    }
+  }
+}
+
+run "accept_explicit_null_single_nat_subnet_key_in_single_mode" {
+  command = plan
+  variables {
+    name                          = "null-key-single"
+    vpc_cidr                      = "10.0.0.0/16"
+    nat_gateway_mode              = "single"
+    single_nat_gateway_subnet_key = null
+    public_subnets = {
+      a = { cidr_block = "10.0.1.0/24", availability_zone = "us-east-1a" }
+      b = { cidr_block = "10.0.2.0/24", availability_zone = "us-east-1b" }
+    }
+    private_subnets = {
+      a = { cidr_block = "10.0.11.0/24", availability_zone = "us-east-1a" }
+    }
+  }
+}
+
+run "accept_valid_single_nat_subnet_key_in_single_mode" {
+  command = plan
+  variables {
+    name                          = "valid-key-single"
+    vpc_cidr                      = "10.0.0.0/16"
+    nat_gateway_mode              = "single"
+    single_nat_gateway_subnet_key = "b"
+    public_subnets = {
+      a = { cidr_block = "10.0.1.0/24", availability_zone = "us-east-1a" }
+      b = { cidr_block = "10.0.2.0/24", availability_zone = "us-east-1b" }
+    }
+    private_subnets = {
+      a = { cidr_block = "10.0.11.0/24", availability_zone = "us-east-1a" }
+    }
+  }
+}
+
 run "reject_nat_eip_keys_in_none_mode" {
   command = plan
   variables {

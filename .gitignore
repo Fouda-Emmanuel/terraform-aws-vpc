@@ -1,0 +1,32 @@
+# Local .terraform directories
+**/.terraform/*
+
+# Lock files (module consumers manage their own lockfiles; CI tests provider bounds dynamically)
+**/.terraform.lock.hcl
+
+# .tfstate files
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+AGENTS.md
+# Exclude all .tfvars files, which may contain sensitive data
+*.tfvars
+*.tfvars.json
+
+# Ignore override files (used in CI provider matrix testing and local overrides)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# TFLint plugin cache
+.tflint.d/
+
+# Editor / OS artifacts
+.DS_Store
+*.swp
+*.swo

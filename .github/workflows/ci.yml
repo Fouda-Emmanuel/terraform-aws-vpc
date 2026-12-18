@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Format & Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.0"
+          terraform_wrapper: false
+
+      - name: Check formatting
+        run: terraform fmt -check -recursive
+
+      - name: Validate root module and examples
+        run: |
+          for dir in . examples/basic examples/complete; do
+            echo "Validating ${dir}..."
+            terraform -chdir="${dir}" init -backend=false
+            terraform -chdir="${dir}" validate
+          done
+
+  test:
+    name: Unit Tests (TF ${{ matrix.terraform_version }} / AWS ${{ matrix.aws_provider_constraint }})
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        terraform_version:
+          - "1.9.0"
+          - "latest"
+        aws_provider_constraint:
+          - "~> 5.0"
+          - "~> 6.0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ matrix.terraform_version }}
+          terraform_wrapper: false
+
+      - name: Pin AWS provider major version for matrix leg
+        run: |
+          cat <<'EOF' > ci_provider_override.tf
+          terraform {
+            required_providers {
+              aws = {
+                source  = "hashicorp/aws"
+                version = "${{ matrix.aws_provider_constraint }}"
+              }
+            }
+          }
+          EOF
+
+      - name: Initialize and run mocked unit tests
+        run: |
+          terraform init -backend=false
+          terraform validate
+          terraform test
+
+  tflint:
+    name: TFLint
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: v0.55.1
+
+      - name: Initialize and run TFLint
+        run: |
+          tflint --init
+          tflint --recursive
+
+  trivy:
+    name: Trivy Security Scan
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Trivy config scan
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: config
+          scan-ref: .
+          trivy-config: trivy.yaml
+          exit-code: "1"
+
+  docs:
+    name: Documentation Check
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check root module documentation
+        uses: terraform-docs/gh-actions@v1.3.0
+        with:
+          working-dir: .
+          config-file: .terraform-docs.yml
+          output-check: true
+
+      - name: Check basic example documentation
+        uses: terraform-docs/gh-actions@v1.3.0
+        with:
+          working-dir: examples/basic
+          config-file: ../../.terraform-docs.yml
+          output-check: true
+
+      - name: Check complete example documentation
+        uses: terraform-docs/gh-actions@v1.3.0
+        with:
+          working-dir: examples/complete
+          config-file: ../../.terraform-docs.yml
+          output-check: true
